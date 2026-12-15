@@ -30,6 +30,7 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QTextBlock>
+#include <QTextEdit>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QWindow>
@@ -535,7 +536,7 @@ QJsonArray AutomationTools::toolList() const
         value["description"] = "String for edit fields, boolean for checkboxes, number for spin/slider boxes.";
         props["value"] = value;
         tools.append(toolDesc("ui_set",
-            "Set value of QLineEdit/QSpinBox/QDoubleSpinBox/QCheckBox/QComboBox/QSlider by objectName.",
+            "Set value of QLineEdit/QPlainTextEdit/QTextEdit/QSpinBox/QDoubleSpinBox/QCheckBox/QComboBox/QSlider by objectName.",
             props, QStringList() << "objectName" << "value"));
     }
     {
@@ -1004,6 +1005,8 @@ void AutomationTools::call(const QString &tool, const QJsonObject &args, ResultC
                 if (QAbstractButton *b = qobject_cast<QAbstractButton*>(w)) text += " " + b->text();
                 else if (QLabel *l = qobject_cast<QLabel*>(w)) text += " " + l->text();
                 else if (QLineEdit *e = qobject_cast<QLineEdit*>(w)) text += " " + e->text();
+                else if (QPlainTextEdit *pe = qobject_cast<QPlainTextEdit*>(w)) text += " " + pe->toPlainText().left(1000);
+                else if (QTextEdit *te = qobject_cast<QTextEdit*>(w)) text += " " + te->toPlainText().left(1000);
                 selfMatch = text.contains(filter, Qt::CaseInsensitive);
             }
 
@@ -1018,6 +1021,12 @@ void AutomationTools::call(const QString &tool, const QJsonObject &args, ResultC
                 if (!l->text().isEmpty()) node["text"] = l->text();
             } else if (QLineEdit *e = qobject_cast<QLineEdit*>(w)) {
                 node["value"] = e->text();
+            } else if (QPlainTextEdit *pe = qobject_cast<QPlainTextEdit*>(w)) {
+                QString t = pe->toPlainText();
+                if (!t.isEmpty()) node["text"] = t.left(200) + (t.size() > 200 ? "..." : "");
+            } else if (QTextEdit *te = qobject_cast<QTextEdit*>(w)) {
+                QString t = te->toPlainText();
+                if (!t.isEmpty()) node["text"] = t.left(200) + (t.size() > 200 ? "..." : "");
             } else if (QComboBox *c = qobject_cast<QComboBox*>(w)) {
                 node["value"] = c->currentText();
             } else if (QDoubleSpinBox *d = qobject_cast<QDoubleSpinBox*>(w)) {
@@ -1225,6 +1234,10 @@ void AutomationTools::call(const QString &tool, const QJsonObject &args, ResultC
             sl->setValue(value.toInt());
         } else if (QLineEdit *e = qobject_cast<QLineEdit*>(w)) {
             e->setText(value.toString());
+        } else if (QPlainTextEdit *pe = qobject_cast<QPlainTextEdit*>(w)) {
+            pe->setPlainText(value.toString());
+        } else if (QTextEdit *te = qobject_cast<QTextEdit*>(w)) {
+            te->setPlainText(value.toString());
         } else if (QAbstractButton *b = qobject_cast<QAbstractButton*>(w)) {
             if (!b->isCheckable()) {
                 done(textContent(QString("'%1' is not settable. Use ui_click.").arg(name)), true);
